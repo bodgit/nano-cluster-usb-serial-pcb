@@ -1,0 +1,75 @@
+# Build the interactive HTML BOM and publish it to GitHub Pages.
+#
+# One-off setup: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+
+name: Interactive BOM
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.kicad_pcb'
+      - Makefile
+      - .github/workflows/ibom.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let an in-progress deployment finish rather than cancelling it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Kept up to date by Renovate (see renovate.json). IBOM_VERSION is only
+  # informational; IBOM_REF is the commit that tag points at and is what's used.
+  # renovate: datasource=github-tags depName=openscopeproject/InteractiveHtmlBom
+  IBOM_VERSION: v2.12.0
+  IBOM_REF: 5c192e794cd66fde04bab11810601b711bf8581b
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      # pinned by digest; the tag is only there for readability
+      image: kicad/kicad:9.0.9@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
+      # the image defaults to an unprivileged user, which can't write to the
+      # runner's workspace or install packages
+      options: --user root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check out InteractiveHtmlBom
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openscopeproject/InteractiveHtmlBom
+          ref: ${{ env.IBOM_REF }}
+          path: .ibom
+
+      - name: Install make
+        run: command -v make || (apt-get update && apt-get install -y --no-install-recommends make)
+
+      - name: Build interactive BOM
+        run: make ibom KICAD_PYTHON=python3 IBOM=.ibom/InteractiveHtmlBom/generate_interactive_bom.py
+
+      - name: Stage site
+        run: |
+          mkdir -p _site
+          cp bom/ibom.html _site/index.html
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

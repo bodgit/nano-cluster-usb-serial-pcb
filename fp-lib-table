@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "nano-cluster-usb-serial")(type "KiCad")(uri "${KIPRJMOD}/nano-cluster-usb-serial.pretty")(options "")(descr "Project footprints"))
+)
