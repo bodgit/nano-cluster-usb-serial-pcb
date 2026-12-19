@@ -1,0 +1,76 @@
+# Check every pull request: ERC/DRC must pass, and the manufacturing outputs
+# must build. The outputs are attached to the run for review.
+#
+# The job is named "check" so it can be required by the branch ruleset. There
+# is deliberately no paths filter: a required check that never runs would
+# leave PRs waiting forever.
+
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Kept up to date by Renovate (see renovate.json). IBOM_VERSION is only
+  # informational; IBOM_REF is the commit that tag points at and is what's used.
+  # renovate: datasource=github-tags depName=openscopeproject/InteractiveHtmlBom
+  IBOM_VERSION: v2.12.0
+  IBOM_REF: 5c192e794cd66fde04bab11810601b711bf8581b
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container:
+      # pinned by digest; the tag is only there for readability
+      image: kicad/kicad:9.0.9@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
+      # the image defaults to an unprivileged user, which can't write to the
+      # runner's workspace or install packages
+      options: --user root
+    env:
+      # passed to every make invocation; points the Makefile at the container's tools
+      MAKEFLAGS: KICAD_CLI=kicad-cli KICAD_PYTHON=python3 IBOM=.ibom/InteractiveHtmlBom/generate_interactive_bom.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check out InteractiveHtmlBom
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openscopeproject/InteractiveHtmlBom
+          ref: ${{ env.IBOM_REF }}
+          path: .ibom
+
+      - name: Install build tools
+        run: |
+          command -v make && command -v zip ||
+            (apt-get update && apt-get install -y --no-install-recommends make zip)
+
+      - name: ERC and DRC
+        run: make check
+
+      - name: Build outputs
+        run: make gerbers jlcpcb ibom
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: '*.rpt'
+          if-no-files-found: ignore
+
+      - name: Upload outputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: outputs
+          path: |
+            gerbers.zip
+            jlcpcb/
+            bom/ibom.html
