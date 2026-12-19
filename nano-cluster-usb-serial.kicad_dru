@@ -131,3 +131,12 @@
 	(constraint clearance (min 0.127mm))
 )
 
+
+# J1 (USB-C, USB4105 land pattern): the GND pads at each end of the row sit
+# 0.194 mm from the connector's own plastic-post NPTH holes. That's the
+# vendor's recommended pattern, so allow it - but only between J1's own pads
+# and J1's own holes. KiCad 10 started checking this; KiCad 9 didn't.
+(rule "J1 USB-C: own pads to own NPTH posts (vendor land pattern)"
+	(condition "A.memberOfFootprint('J1') && B.memberOfFootprint('J1')")
+	(constraint hole_clearance (min 0.19mm))
+)
