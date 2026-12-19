@@ -74,6 +74,8 @@ All manufacturing outputs come from the Makefile. It needs KiCad 9, plus the [In
 | `make step` | board STEP model |
 | `make clean` | removes the generated files |
 
+Pull requests run `make check` and build the Gerbers, JLCPCB files and interactive BOM in CI. The outputs are attached to the workflow run.
+
 The paths to KiCad and the plugin default to the macOS install locations. Override them if yours differ:
 
 ```sh
