@@ -22,8 +22,8 @@ env:
   # Kept up to date by Renovate (see renovate.json). IBOM_VERSION is only
   # informational; IBOM_REF is the commit that tag points at and is what's used.
   # renovate: datasource=github-tags depName=openscopeproject/InteractiveHtmlBom
-  IBOM_VERSION: v2.12.0
-  IBOM_REF: 5c192e794cd66fde04bab11810601b711bf8581b
+  IBOM_VERSION: v2.13.0
+  IBOM_REF: e014cadb1be0d5b6e8484423d0fd6defacf10cce
 
 jobs:
   check:
