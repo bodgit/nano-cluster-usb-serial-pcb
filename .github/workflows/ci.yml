@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       # pinned by digest; the tag is only there for readability
-      image: kicad/kicad:9.0.9@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729
+      image: kicad/kicad:10.0.9@sha256:a76312572fee46b01e877c387935de542c5715d5c538ae7a6b3557663e92cc10
       # the image defaults to an unprivileged user, which can't write to the
       # runner's workspace or install packages
       options: --user root
